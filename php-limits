@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+MEMORY_LIMIT="${MEMORY_LIMIT:-256M}"
+UPLOAD_MAX_FILESIZE="${UPLOAD_MAX_FILESIZE:-512M}"
+POST_MAX_SIZE="${POST_MAX_SIZE:-512M}"
+
+prompt_value() {
+  local label="$1"
+  local default_value="$2"
+  local variable_name="$3"
+  local value
+
+  read -r -p "${label} [${default_value}]: " value
+  printf -v "${variable_name}" '%s' "${value:-$default_value}"
+}
+
+if ! command -v ddev >/dev/null 2>&1; then
+  echo "Error: DDEV no está instalado o no está disponible en el PATH."
+  exit 1
+fi
+
+if [ ! -d ".ddev" ]; then
+  echo "Error: este directorio no parece ser un proyecto DDEV."
+  echo "Ejecuta este comando desde la raíz de un proyecto que tenga carpeta .ddev."
+  exit 1
+fi
+
+echo "Indica los límites de PHP que quieres aplicar."
+echo "Pulsa Enter para conservar el valor mostrado entre corchetes."
+echo ""
+
+prompt_value "memory_limit" "$MEMORY_LIMIT" MEMORY_LIMIT
+prompt_value "upload_max_filesize" "$UPLOAD_MAX_FILESIZE" UPLOAD_MAX_FILESIZE
+prompt_value "post_max_size" "$POST_MAX_SIZE" POST_MAX_SIZE
+
+echo ""
+
+mkdir -p .ddev/php
+
+cat > .ddev/php/php-overrides.ini <<INI
+[PHP]
+memory_limit = ${MEMORY_LIMIT}
+upload_max_filesize = ${UPLOAD_MAX_FILESIZE}
+post_max_size = ${POST_MAX_SIZE}
+INI
+
+echo "Archivo creado/actualizado:"
+echo ".ddev/php/php-overrides.ini"
+
+echo ""
+echo "Valores aplicados:"
+echo "memory_limit = ${MEMORY_LIMIT}"
+echo "upload_max_filesize = ${UPLOAD_MAX_FILESIZE}"
+echo "post_max_size = ${POST_MAX_SIZE}"
+
+echo ""
+echo "Reiniciando DDEV..."
+ddev restart
+
+echo ""
+echo "Configuración aplicada correctamente."
